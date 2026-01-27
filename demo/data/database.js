@@ -25,7 +25,34 @@ const Database = {
      * @param {Object} responses - Survey responses
      * @returns {Promise<Object>} Submission confirmation
      */
+    /**
+     * Submit survey responses to backend
+     * @param {Object} responses - Survey responses
+     * @returns {Promise<Object>} Submission confirmation
+     */
     async submitSurvey(responses) {
+        // 1. Submit to Google Sheets (if configured)
+        // Note: We attempt this even in Mock Mode if URL is present, as per user request
+        if (Config.API.SURVEY.GOOGLE_SHEET_URL) {
+            try {
+                // Use no-cors mode for Google Apps Script Web App
+                await fetch(Config.API.SURVEY.GOOGLE_SHEET_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    cache: 'no-cache',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    redirect: 'follow',
+                    body: JSON.stringify(responses) // Send flat object
+                });
+                console.log('[Database] Sent to Google Sheet');
+            } catch (err) {
+                console.error('[Database] Failed to send to Google Sheet:', err);
+                // Don't block success flow
+            }
+        }
+
         if (Config.USE_MOCK_DATA) {
             console.log('[Database-Mock] Survey submitted:', responses);
             return Promise.resolve({

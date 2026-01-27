@@ -214,12 +214,59 @@ const Screen5Component = {
      * @returns {Object} Validation result
      */
     validate() {
-        const hasRatings = Object.keys(this.ratings).length > 0;
+        const totalQuestions = SurveyQuestions.length;
+        const answeredCount = Object.keys(this.ratings).length;
+        const missingQuestions = [];
 
-        return {
-            isValid: hasRatings,
-            errors: hasRatings ? [] : ['Vui lòng đánh giá ít nhất một tiêu chí']
+        // Identify missing questions
+        SurveyQuestions.forEach(q => {
+            if (!this.ratings[q.id]) {
+                missingQuestions.push(q.id);
+            }
+        });
+
+        if (missingQuestions.length > 0) {
+            // Highlight missing questions
+            missingQuestions.forEach(id => {
+                const item = document.querySelector(`.survey-item[data-question-id="${id}"]`);
+                if (item) item.classList.add('error-highlight');
+            });
+
+            // Scroll to first missing
+            const firstMissing = document.querySelector(`.survey-item[data-question-id="${missingQuestions[0]}"]`);
+            if (firstMissing) firstMissing.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            return {
+                isValid: false,
+                errors: [`Vui lòng trả lời đủ ${totalQuestions} câu hỏi khảo sát`]
+            };
+        }
+
+        return { isValid: true, errors: [] };
+    },
+
+    /**
+     * Prepare data as a flat row for Google Sheets
+     * @returns {Object} Flat object matching sheet columns
+     */
+    prepareSheetData() {
+        const responses = this.getResponses();
+        const sheetRow = {
+            Timestamp: responses.submittedAt,
+            CV_ID: AppState.currentCVId || 'N/A',
+            Candidate_Name: AppState.confirmedCVData?.basicInfo?.name || 'Anonymous',
+            Overall_Match_Score: AppState.analysisResult?.matchScore || 0,
+
+            // Dynamic Questions (Q1, Q2, etc.)
+            ...SurveyQuestions.reduce((acc, q, idx) => {
+                acc[`Q${idx + 1}_Rating`] = responses.ratings[q.id] || '';
+                acc[`Q${idx + 1}_Comment`] = responses.comments[q.id] || '';
+                return acc;
+            }, {}),
+
+            Additional_Feedback: responses.additionalComments
         };
+        return sheetRow;
     },
 
     /**
@@ -227,6 +274,9 @@ const Screen5Component = {
      * @returns {Promise<Object>} Submission result
      */
     async submit() {
+        // Clear previous errors
+        document.querySelectorAll('.survey-item.error-highlight').forEach(el => el.classList.remove('error-highlight'));
+
         const validation = this.validate();
 
         if (!validation.isValid) {
@@ -235,10 +285,11 @@ const Screen5Component = {
         }
 
         try {
-            const responses = this.getResponses();
+            // Prepare data for Sheet
+            const sheetData = this.prepareSheetData();
 
-            // TODO: Connect to backend API
-            const result = await Database.submitSurvey(responses);
+            // Submit to Database/API
+            const result = await Database.submitSurvey(sheetData);
 
             // Show success modal
             this.showSuccessModal();

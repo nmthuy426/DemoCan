@@ -251,9 +251,14 @@ function completeSurvey() {
     Screen5Component.submit();
 }
 
-function resetDemo() {
+function endSession() {
+    // Hide modal
+    document.getElementById('successModal')?.classList.remove('active');
+
+    // Reset and go back to Screen 1
     App.reset();
 }
+
 
 // ========================================
 // INITIALIZE APP ON DOM READY
