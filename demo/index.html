@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Recruitment - Tuyển dụng minh bạch</title>
+    <meta name="description" content="Hệ thống tuyển dụng AI minh bạch, công bằng và tôn trọng ứng viên">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Progress Bar -->
+    <div class="progress-bar" id="progressBar">
+        <div class="progress-dot active" data-screen="1"></div>
+        <div class="progress-dot" data-screen="2"></div>
+        <div class="progress-dot" data-screen="3"></div>
+        <div class="progress-dot" data-screen="4"></div>
+        <div class="progress-dot" data-screen="5"></div>
+    </div>
+
+    <!-- ============================================
+         SCREEN 1: AI TRANSPARENCY IN RECRUITMENT
+         ============================================ -->
+    <div class="screen active" id="screen1">
+        <div class="container">
+            <!-- Logo -->
+            <div class="logo">
+                <div class="logo-icon">🤝</div>
+                <span class="logo-text">TalentAI</span>
+            </div>
+
+            <!-- Header -->
+            <div class="screen-header">
+                <h1>AI được sử dụng như thế nào trong quy trình tuyển dụng?</h1>
+                <p class="subtitle">Minh bạch là nền tảng của sự tin cậy</p>
+            </div>
+
+            <!-- Workflow Steps (rendered by component) -->
+            <div class="workflow-container glass-card">
+                <div class="workflow-steps">
+                    <!-- Populated by Screen1Component -->
+                </div>
+            </div>
+
+            <!-- Comparison Cards -->
+            <div class="comparison-grid">
+                <div class="glass-card comparison-card can-do">
+                    <h3>
+                        <span>✓</span>
+                        AI CÓ THỂ
+                    </h3>
+                    <ul class="comparison-list">
+                        <!-- Populated by Screen1Component -->
+                    </ul>
+                </div>
+
+                <div class="glass-card comparison-card cannot-do">
+                    <h3>
+                        <span>✗</span>
+                        AI KHÔNG
+                    </h3>
+                    <ul class="comparison-list">
+                        <!-- Populated by Screen1Component -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Consent Checkbox -->
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="consentCheckbox">
+                <label for="consentCheckbox">
+                    Tôi đã hiểu cách AI được sử dụng trong quy trình này và đồng ý tiếp tục
+                </label>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="footer-actions center">
+                <button class="btn btn-primary" id="continueBtn1" disabled>
+                    Tiếp tục
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         SCREEN 2: CV PREVIEW & EDIT
+         ============================================ -->
+    <div class="screen" id="screen2">
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon">🤝</div>
+                <span class="logo-text">TalentAI</span>
+            </div>
+
+            <div class="screen-header">
+                <h1>Xem trước & xác nhận thông tin CV</h1>
+                <p class="subtitle">Kiểm tra và chỉnh sửa thông tin trước khi gửi đến HR</p>
+            </div>
+
+            <div class="split-screen">
+                <!-- Left: Original CV -->
+                <div class="cv-preview-panel">
+                    <h3>
+                        <span>📄</span>
+                        CV gốc đã tải lên
+                    </h3>
+                    <div class="cv-document">
+                        <h4>NGUYỄN VĂN MINH</h4>
+                        <p><strong>Email:</strong> nguyenvanminh@email.com</p>
+                        <p><strong>Điện thoại:</strong> 0912 345 678</p>
+                        <hr style="margin: 16px 0; border: none; border-top: 1px solid #ddd;">
+                        <h4>HỌC VẤN</h4>
+                        <p>Đại học Bách Khoa TP.HCM<br>
+                            Cử nhân Công nghệ Thông tin (2018-2022)</p>
+                        <hr style="margin: 16px 0; border: none; border-top: 1px solid #ddd;">
+                        <h4>KINH NGHIỆM</h4>
+                        <p><strong>Frontend Developer</strong> - ABC Tech (2022-2024)<br>
+                            Phát triển ứng dụng web với React, TypeScript</p>
+                        <hr style="margin: 16px 0; border: none; border-top: 1px solid #ddd;">
+                        <h4>KỸ NĂNG</h4>
+                        <p>React, TypeScript, Node.js, Python, SQL, Git</p>
+                    </div>
+                </div>
+
+                <!-- Right: AI Summary -->
+                <div class="glass-card ai-summary-panel">
+                    <h3>
+                        Tóm tắt thông minh từ
+                        <span class="ai-badge">AI</span>
+                    </h3>
+
+                    <div class="form-group">
+                        <label>Thông tin cơ bản</label>
+                        <div class="editable-field mb-sm">
+                            <input type="text" class="input-field" data-field="name" value="">
+                            <button class="edit-btn" title="Chỉnh sửa">✏️</button>
+                        </div>
+                        <div class="editable-field mb-sm">
+                            <input type="email" class="input-field" data-field="email" value="">
+                            <button class="edit-btn" title="Chỉnh sửa">✏️</button>
+                        </div>
+                        <div class="editable-field">
+                            <input type="tel" class="input-field" data-field="phone" value="">
+                            <button class="edit-btn" title="Chỉnh sửa">✏️</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Kỹ năng cốt lõi</label>
+                        <div class="skills-container">
+                            <!-- Populated by Screen2Component -->
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Kinh nghiệm liên quan</label>
+                        <div class="editable-field">
+                            <input type="text" class="input-field" data-field="experience" value="">
+                            <button class="edit-btn" title="Chỉnh sửa">✏️</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Học vấn</label>
+                        <div class="editable-field">
+                            <input type="text" class="input-field" data-field="education" value="">
+                            <button class="edit-btn" title="Chỉnh sửa">✏️</button>
+                        </div>
+                    </div>
+
+                    <div class="hr-notice">
+                        <span>🔒</span>
+                        <span>HR chỉ xem dữ liệu đã được bạn xác nhận</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="footer-actions">
+                <button class="btn btn-secondary" onclick="goToScreen(1)">
+                    <span>←</span>
+                    Quay lại
+                </button>
+                <button class="btn btn-primary" onclick="goToScreen(3)">
+                    Gửi CV cho HR
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         SCREEN 3: PROCESSING / WAITING
+         ============================================ -->
+    <div class="screen" id="screen3">
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon">🤝</div>
+                <span class="logo-text">TalentAI</span>
+            </div>
+
+            <div class="processing-container">
+                <div class="processing-icon">✓</div>
+
+                <h1>CV đã được gửi thành công</h1>
+
+                <div class="processing-steps">
+                    <!-- Populated by Screen3Component -->
+                </div>
+
+                <div class="processing-message">
+                    <p>
+                        CV của bạn đã được gửi đến <strong>bộ phận nhân sự</strong>.<br>
+                        HR sẽ xem xét và phản hồi trong vòng <strong>2–3 ngày làm việc</strong>.
+                    </p>
+                </div>
+
+                <!-- Demo Mode Only -->
+                <div class="demo-notice">
+                    <p>🧪 Chế độ Demo</p>
+                    <button class="btn btn-ghost" onclick="simulateHRResponse()">
+                        Giả lập nhận kết quả từ HR
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         SCREEN 4: RESULTS DASHBOARD
+         ============================================ -->
+    <div class="screen" id="screen4">
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon">🤝</div>
+                <span class="logo-text">TalentAI</span>
+            </div>
+
+            <div class="screen-header">
+                <h1>Kết quả đánh giá hồ sơ ứng tuyển</h1>
+            </div>
+
+            <!-- Result Banner -->
+            <div class="result-banner success" id="resultBanner">
+                <!-- Populated by Screen4Component -->
+            </div>
+
+            <!-- Circular Gauge -->
+            <div class="gauge-container">
+                <div class="circular-gauge">
+                    <div class="gauge-circle" style="--percentage: 0">
+                        <div class="gauge-inner">
+                            <span class="gauge-value">0%</span>
+                            <span class="gauge-label">Mức độ phù hợp với JD</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback Cards -->
+            <div class="feedback-grid">
+                <div class="glass-card feedback-card strengths">
+                    <h4>
+                        <span>💪</span>
+                        Điểm mạnh nổi bật
+                    </h4>
+                    <ul class="feedback-list">
+                        <!-- Populated by Screen4Component -->
+                    </ul>
+                </div>
+
+                <div class="glass-card feedback-card development">
+                    <h4>
+                        <span>📈</span>
+                        Hướng phát triển
+                    </h4>
+                    <ul class="feedback-list">
+                        <!-- Populated by Screen4Component -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Explainability Section -->
+            <div class="explainability-section">
+                <h4>
+                    <span>🔍</span>
+                    Giải thích kết quả phân tích
+                </h4>
+                <p><!-- Populated by Screen4Component --></p>
+                <p><!-- Populated by Screen4Component --></p>
+                <div class="hr-confirmation">
+                    <!-- Populated by Screen4Component -->
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="footer-actions center">
+                <button class="btn btn-primary" onclick="goToScreen(5)">
+                    Tiếp tục đánh giá trải nghiệm
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         SCREEN 5: EXPERIENCE SURVEY
+         ============================================ -->
+    <div class="screen" id="screen5">
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon">🤝</div>
+                <span class="logo-text">TalentAI</span>
+            </div>
+
+            <div class="screen-header">
+                <h1>Giúp chúng tôi cải thiện trải nghiệm tuyển dụng</h1>
+                <p class="subtitle">Phản hồi của bạn giúp chúng tôi xây dựng AI công bằng hơn</p>
+            </div>
+
+            <div class="survey-container">
+                <!-- Survey items populated by Screen5Component -->
+
+                <!-- Additional Comments -->
+                <div class="additional-comments">
+                    <h4>Ý kiến thêm (không bắt buộc)</h4>
+                    <textarea class="input-field textarea-field"
+                        placeholder="Chia sẻ thêm ý kiến của bạn về trải nghiệm tuyển dụng..."></textarea>
+                </div>
+
+                <!-- Footer Actions -->
+                <div class="footer-actions center">
+                    <button class="btn btn-primary" onclick="completeSurvey()">
+                        Hoàn tất
+                        <span>✓</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div class="modal-overlay" id="successModal">
+        <div class="modal-content">
+            <div class="modal-icon">🎉</div>
+            <h2>Cảm ơn bạn!</h2>
+            <p style="color: var(--text-secondary); margin: 16px 0;">
+                Phản hồi của bạn đã được ghi nhận và sẽ giúp chúng tôi cải thiện quy trình tuyển dụng.
+            </p>
+            <button class="btn btn-primary" onclick="resetDemo()">
+                Bắt đầu lại Demo
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================
+         SCRIPTS - Load in correct order
+         ============================================ -->
+    <!-- Config (must be first) -->
+    <script src="config/config.js"></script>
+
+    <!-- Data Layer -->
+    <script src="data/mockData.js"></script>
+    <script src="data/database.js"></script>
+
+    <!-- Services Layer -->
+    <script src="services/apiService.js"></script>
+    <script src="services/cvAnalysisService.js"></script>
+    <script src="services/surveyService.js"></script>
+
+    <!-- Utilities -->
+    <script src="utils/helpers.js"></script>
+
+    <!-- Components -->
+    <script src="components/Screen1_Transparency.js"></script>
+    <script src="components/Screen2_CVPreview.js"></script>
+    <script src="components/Screen3_Processing.js"></script>
+    <script src="components/Screen4_Results.js"></script>
+    <script src="components/Screen5_Survey.js"></script>
+
+    <!-- Main App (must be last) -->
+    <script src="app.js"></script>
+</body>
+
+</html>
