@@ -1,31 +1,45 @@
 // ========================================
 // Screen 4: Results Dashboard Component
-// Shows analysis results with AI explanation
+// Displays AI analysis results from backend
 // ========================================
 
 const Screen4Component = {
-    analysisData: null,
-
     /**
      * Initialize Screen 4
-     * @param {string} analysisId - Analysis identifier
      */
-    async init(analysisId = null) {
+    async init() {
         if (Config.DEBUG) console.log('[Screen4] Initializing...');
 
-        try {
-            // Get complete analysis with explanation
-            this.analysisData = await CVAnalysisService.getCompleteAnalysis(
-                analysisId || AppState.analysisId
-            );
+        await this.loadResults();
+    },
 
-            // Render all sections
-            this.renderBanner(this.analysisData);
-            this.renderGauge(this.analysisData.matchScore);
-            this.renderStrengths(this.analysisData.strengths);
-            this.renderDevelopmentAreas(this.analysisData.developmentAreas);
-            this.renderExplanation(this.analysisData.explanation);
-            this.renderHRConfirmation(this.analysisData);
+    /**
+     * Load analysis results
+     */
+    async loadResults() {
+        try {
+            // Show loading or default state
+            // Note: In real app, might want a skeleton loader here
+
+            if (AppState.analysisId) {
+                // Fetch data from backend (or mock)
+                const result = await CVAnalysisService.getResult(AppState.analysisId);
+
+                if (result) {
+                    this.renderBanner(result.status === 'matched' || result.matchScore >= 80, result.message);
+                    this.renderGauge(result.matchScore);
+                    this.renderStrengths(result.strengths);
+                    this.renderDevelopmentAreas(result.developmentAreas);
+                    this.renderExplanation(result.explanation);
+                    this.renderHRConfirmation(result.reviewedByHR);
+
+                    // Save for survey
+                    AppState.analysisResult = result;
+                }
+            } else {
+                console.warn('[Screen4] No Analysis ID found');
+            }
+
         } catch (error) {
             console.error('[Screen4] Error loading results:', error);
             Helpers.showToast('Không thể tải kết quả phân tích', 'error');
@@ -33,14 +47,13 @@ const Screen4Component = {
     },
 
     /**
-     * Render result banner (success/rejected)
-     * @param {Object} data - Analysis data
+     * Render result banner (called by backend)
+     * @param {boolean} isSuccess - Whether candidate passed
+     * @param {string} message - Custom message (optional)
      */
-    renderBanner(data) {
-        const banner = document.querySelector('#screen4 .result-banner');
+    renderBanner(isSuccess, message = null) {
+        const banner = document.getElementById('resultBanner');
         if (!banner) return;
-
-        const isSuccess = data.displayType === 'success' || data.status === 'matched';
 
         banner.className = `result-banner ${isSuccess ? 'success' : 'rejected'}`;
         banner.innerHTML = isSuccess ? `
@@ -48,18 +61,18 @@ const Screen4Component = {
                 <span>🎉</span>
                 CHÚC MỪNG – BẠN ĐÃ PHÙ HỢP VỚI VỊ TRÍ
             </h2>
-            <p>Hồ sơ của bạn đã được đánh giá và xác nhận bởi bộ phận nhân sự</p>
+            <p>${message || 'Hồ sơ của bạn đã được đánh giá và xác nhận bởi bộ phận nhân sự'}</p>
         ` : `
             <h2>
                 <span>📋</span>
                 RẤT TIẾC – HỒ SƠ CHƯA PHÙ HỢP Ở THỜI ĐIỂM HIỆN TẠI
             </h2>
-            <p>Chúng tôi khuyến khích bạn ứng tuyển lại trong tương lai</p>
+            <p>${message || 'Chúng tôi khuyến khích bạn ứng tuyển lại trong tương lai'}</p>
         `;
     },
 
     /**
-     * Render circular gauge with score
+     * Render circular gauge with score (called by backend)
      * @param {number} score - Match score (0-100)
      */
     renderGauge(score) {
@@ -71,7 +84,6 @@ const Screen4Component = {
         }
 
         if (gaugeValue) {
-            // Animate counter
             this.animateCounter(gaugeValue, 0, score, 1500);
         }
     },
@@ -105,98 +117,76 @@ const Screen4Component = {
     },
 
     /**
-     * Render strengths list
-     * @param {Array} strengths - List of strengths
+     * Render strengths list (called by backend)
+     * @param {Array} strengths - List of strength strings or objects
      */
     renderStrengths(strengths) {
-        if (!Config.FEATURES.SHOW_DEVELOPMENT_TIPS) return;
-
-        const list = document.querySelector('#screen4 .strengths .feedback-list');
+        const list = document.getElementById('strengthsList');
         if (!list || !strengths) return;
 
-        list.innerHTML = strengths.map(s => `
-            <li>
-                <span class="list-icon" style="color: var(--mint-teal);">✓</span>
-                <span>${Helpers.escapeHtml(s.title)}</span>
-            </li>
-        `).join('');
+        list.innerHTML = strengths.map(s => {
+            const text = typeof s === 'string' ? s : s.title;
+            return `
+                <li>
+                    <span class="list-icon" style="color: var(--mint-teal);">✓</span>
+                    <span>${Helpers.escapeHtml(text)}</span>
+                </li>
+            `;
+        }).join('');
     },
 
     /**
-     * Render development areas
-     * @param {Array} areas - Development suggestions
+     * Render development areas (called by backend)
+     * @param {Array} areas - Development suggestion strings or objects
      */
     renderDevelopmentAreas(areas) {
-        if (!Config.FEATURES.SHOW_DEVELOPMENT_TIPS) return;
-
-        const list = document.querySelector('#screen4 .development .feedback-list');
+        const list = document.getElementById('developmentList');
         if (!list || !areas) return;
 
-        list.innerHTML = areas.map(a => `
-            <li>
-                <span class="list-icon" style="color: var(--sage-green);">→</span>
-                <span>${Helpers.escapeHtml(a.title)}</span>
-            </li>
-        `).join('');
+        list.innerHTML = areas.map(a => {
+            const text = typeof a === 'string' ? a : a.title;
+            return `
+                <li>
+                    <span class="list-icon" style="color: var(--sage-green);">→</span>
+                    <span>${Helpers.escapeHtml(text)}</span>
+                </li>
+            `;
+        }).join('');
     },
 
     /**
-     * Render AI explanation section
-     * @param {Object} explanation - Explanation data
+     * Render AI explanation (called by backend)
+     * @param {string} explanation - AI explanation text
      */
     renderExplanation(explanation) {
-        if (!Config.FEATURES.SHOW_EXPLANATION || !explanation) return;
+        const container = document.getElementById('explanationContent');
+        if (!container || !explanation) return;
 
-        const section = document.querySelector('#screen4 .explainability-section');
-        if (!section) return;
-
-        const summaryP = section.querySelector('p:first-of-type');
-        const methodP = section.querySelector('p:last-of-type');
-
-        if (summaryP && explanation.summary) {
-            summaryP.innerHTML = explanation.summary;
-        }
-
-        if (methodP && explanation.methodology) {
-            methodP.innerHTML = explanation.methodology;
-        }
+        container.innerHTML = `<p>${Helpers.escapeHtml(explanation)}</p>`;
     },
 
     /**
-     * Render HR confirmation status
-     * @param {Object} data - Analysis data
+     * Render HR confirmation status (called by backend)
+     * @param {boolean} confirmed - Whether HR has confirmed
+     * @param {string} message - Optional custom message
      */
-    renderHRConfirmation(data) {
-        const confirmation = document.querySelector('#screen4 .hr-confirmation');
-        if (!confirmation) return;
+    renderHRConfirmation(confirmed, message = null) {
+        const container = document.getElementById('hrConfirmation');
+        if (!container) return;
 
-        if (data.reviewedByHR) {
-            confirmation.innerHTML = `
+        if (confirmed) {
+            container.innerHTML = `
                 <span>✓</span>
-                <span>Kết quả này đã được bộ phận nhân sự xem xét và xác nhận</span>
+                <span>${message || 'Kết quả này đã được bộ phận nhân sự xem xét và xác nhận'}</span>
             `;
-            confirmation.style.display = 'flex';
         } else {
-            confirmation.innerHTML = `
+            container.innerHTML = `
                 <span>⏳</span>
-                <span>Đang chờ bộ phận nhân sự xem xét</span>
+                <span>${message || 'Đang chờ bộ phận nhân sự xem xét'}</span>
             `;
-            confirmation.style.background = 'var(--sage-green-light)';
-            confirmation.style.color = 'var(--sage-green)';
+            container.style.background = 'var(--sage-green-light)';
+            container.style.color = 'var(--sage-green)';
         }
-    },
-
-    /**
-     * Get analysis summary for survey
-     * @returns {Object} Analysis summary
-     */
-    getAnalysisSummary() {
-        return {
-            analysisId: this.analysisData?.id,
-            matchScore: this.analysisData?.matchScore,
-            status: this.analysisData?.status,
-            viewedAt: new Date().toISOString()
-        };
     }
 };
 

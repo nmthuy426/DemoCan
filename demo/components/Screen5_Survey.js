@@ -4,7 +4,6 @@
 // ========================================
 
 const Screen5Component = {
-    questions: [],
     ratings: {},
     comments: {},
 
@@ -14,10 +13,7 @@ const Screen5Component = {
     async init() {
         if (Config.DEBUG) console.log('[Screen5] Initializing...');
 
-        // Get survey questions
-        this.questions = await SurveyService.getQuestions();
-
-        // Render survey items
+        // Render survey items (from fixed UI content)
         this.renderSurveyItems();
 
         // Setup star rating interactions
@@ -34,15 +30,14 @@ const Screen5Component = {
         const container = document.querySelector('#screen5 .survey-container');
         if (!container) return;
 
-        // Keep additional comments and footer, replace survey items
+        // Keep additional comments and footer
         const additionalComments = container.querySelector('.additional-comments');
-        const footer = container.querySelector('.footer-actions');
 
         // Remove existing survey items
         container.querySelectorAll('.survey-item').forEach(el => el.remove());
 
-        // Add new survey items
-        const itemsHtml = this.questions.map((q, index) => `
+        // Add survey items from fixed UI content
+        const itemsHtml = SurveyQuestions.map((q, index) => `
             <div class="survey-item" data-question-id="${q.id}">
                 <div class="survey-item-header">
                     <h4>${index + 1}. ${Helpers.escapeHtml(q.text)}</h4>
@@ -207,12 +202,10 @@ const Screen5Component = {
         )?.value || '';
 
         return {
-            candidateId: AppState.candidateId,
-            analysisId: AppState.analysisId,
             ratings: { ...this.ratings },
             comments: { ...this.comments },
             additionalComments,
-            averageRating: SurveyService.calculateAverageRating(this.ratings)
+            submittedAt: new Date().toISOString()
         };
     },
 
@@ -230,7 +223,7 @@ const Screen5Component = {
     },
 
     /**
-     * Submit survey
+     * Submit survey to backend
      * @returns {Promise<Object>} Submission result
      */
     async submit() {
@@ -243,7 +236,9 @@ const Screen5Component = {
 
         try {
             const responses = this.getResponses();
-            const result = await SurveyService.submit(responses);
+
+            // TODO: Connect to backend API
+            const result = await Database.submitSurvey(responses);
 
             // Show success modal
             this.showSuccessModal();

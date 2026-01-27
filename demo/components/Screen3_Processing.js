@@ -4,7 +4,6 @@
 // ========================================
 
 const Screen3Component = {
-    steps: [],
     animationTimer: null,
 
     /**
@@ -13,10 +12,7 @@ const Screen3Component = {
     async init() {
         if (Config.DEBUG) console.log('[Screen3] Initializing...');
 
-        // Get processing steps
-        this.steps = await Database.getProcessingSteps();
-
-        // Render initial state
+        // Render processing steps (fixed UI content)
         this.renderSteps();
 
         // Start animation
@@ -30,7 +26,7 @@ const Screen3Component = {
         const container = document.querySelector('#screen3 .processing-steps');
         if (!container) return;
 
-        container.innerHTML = this.steps.map((step, index) => `
+        container.innerHTML = ProcessingSteps.map((step, index) => `
             <div class="processing-step" id="step${index + 1}" data-status="${step.status}">
                 <div class="step-indicator">${this.getStepIcon(step.status)}</div>
                 <span class="step-text">${Helpers.escapeHtml(step.text)}</span>
@@ -120,8 +116,10 @@ const Screen3Component = {
         // Simulate delay
         await Helpers.delay(1000);
 
-        // Create analysis result
-        AppState.analysisId = 'ANALYSIS-' + Date.now();
+        // Set demo analysis ID for Screen 4
+        if (!AppState.analysisId) {
+            AppState.analysisId = 'ANALYSIS-DEMO-' + Date.now();
+        }
 
         // Navigate to results
         App.goToScreen(4);

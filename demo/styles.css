@@ -182,10 +182,36 @@ p {
 
 /* Screen Header */
 .screen-header {
-    text-align: center;
     margin-bottom: var(--space-2xl);
+    position: relative;
+    padding-top: var(--space-md);
 }
 
+.screen-header-content {
+    text-align: center;
+}
+
+.header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-lg);
+    width: 100%;
+}
+
+/* Header Buttons */
+.header-actions .btn {
+    padding: var(--space-sm) var(--space-lg);
+    font-size: var(--font-size-base);
+}
+
+/* Align title when actions are present */
+.header-actions+.screen-title {
+    margin-top: -40px;
+    /* Pull title up if buttons are huge? No, keep it simple */
+}
+
+/* Ensure title is centered even with buttons */
 .screen-header h1 {
     margin-bottom: var(--space-sm);
     color: var(--text-primary);
@@ -509,12 +535,58 @@ p {
     flex: 1;
     background: white;
     border-radius: var(--radius-md);
-    padding: var(--space-xl);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-    filter: grayscale(100%);
-    opacity: 0.85;
+    min-height: 500px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* PDF Placeholder */
+.pdf-placeholder {
+    text-align: center;
+    padding: var(--space-2xl);
+    color: var(--text-muted);
+}
+
+.pdf-placeholder .placeholder-icon {
+    font-size: 64px;
+    margin-bottom: var(--space-md);
+    opacity: 0.5;
+}
+
+.pdf-placeholder p {
+    font-size: var(--font-size-base);
+    margin: 0;
+}
+
+/* PDF Viewer */
+.pdf-iframe {
+    width: 100%;
+    height: 100%;
+    min-height: 500px;
+    border: none;
+    border-radius: var(--radius-md);
+}
+
+.pdf-canvas {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* CV Filename display */
+.cv-filename {
+    font-weight: 400;
     font-size: var(--font-size-sm);
-    line-height: 1.8;
+    color: var(--mint-teal);
+    margin-left: auto;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .cv-document h4 {
@@ -1175,4 +1247,292 @@ p {
     .star-rating {
         margin-top: var(--space-sm);
     }
+}
+
+/* ========================================
+   Upload Section - PDF CV Upload
+   ======================================== */
+.upload-section {
+    margin: var(--space-xl) 0;
+    text-align: center;
+}
+
+.upload-section h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    font-size: var(--font-size-xl);
+}
+
+.upload-dropzone {
+    padding: var(--space-2xl);
+    border: 2px dashed var(--warm-grey-dark);
+    border-radius: var(--radius-lg);
+    background: var(--warm-grey-light);
+    transition: all var(--transition-base);
+    cursor: pointer;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.drag-over {
+    border-color: var(--mint-teal);
+    background: var(--mint-teal-light);
+}
+
+.upload-dropzone.drag-over {
+    transform: scale(1.02);
+    box-shadow: 0 0 30px var(--mint-teal-glow);
+}
+
+.upload-icon {
+    font-size: 48px;
+    margin-bottom: var(--space-md);
+    opacity: 0.6;
+}
+
+.upload-text {
+    font-size: var(--font-size-lg);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: var(--space-xs) !important;
+}
+
+.upload-subtext {
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+    margin-bottom: var(--space-md) !important;
+}
+
+.upload-btn {
+    cursor: pointer;
+}
+
+.upload-hint {
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    margin-top: var(--space-md) !important;
+    margin-bottom: 0 !important;
+}
+
+/* Upload Preview */
+.upload-preview {
+    padding: var(--space-lg);
+    background: var(--success-green-bg);
+    border: 2px solid var(--mint-teal);
+    border-radius: var(--radius-lg);
+}
+
+.file-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+}
+
+.file-icon {
+    font-size: 24px;
+}
+
+.file-name {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.file-size {
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+.btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--error-red);
+    border-radius: 50%;
+    color: var(--error-red);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    font-size: 14px;
+}
+
+.btn-icon:hover {
+    background: var(--error-red-bg);
+}
+
+.upload-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+    font-size: var(--font-size-sm);
+    color: var(--mint-teal);
+}
+
+.upload-status .status-icon {
+    font-weight: bold;
+}
+
+/* Upload Processing State */
+.upload-dropzone.processing {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.upload-dropzone.processing .upload-icon {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Error State */
+.upload-preview.error {
+    background: var(--error-red-bg);
+    border-color: var(--error-red);
+}
+
+.upload-preview.error .upload-status {
+    color: var(--error-red);
+}
+
+/* ========================================
+   BACK BUTTON - Top Left Navigation
+   ======================================== */
+
+.btn-back {
+    position: absolute;
+    top: var(--space-lg);
+    left: var(--space-lg);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: var(--text-primary);
+    transition: all var(--transition) ease;
+    z-index: 100;
+    box-shadow: var(--glass-shadow);
+}
+
+.btn-back:hover {
+    background: var(--sage-green-light);
+    border-color: var(--sage-green);
+    transform: translateX(-4px);
+}
+
+.btn-back:active {
+    transform: translateX(-2px) scale(0.95);
+}
+
+.btn-back span {
+    line-height: 1;
+}
+
+/* Screen position for back button */
+.screen {
+    position: relative;
+}
+
+/* ========================================
+   UPLOAD PROCESSING OVERLAY
+   ======================================== */
+
+.upload-processing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-2xl);
+    text-align: center;
+}
+
+.processing-spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid var(--warm-grey-dark);
+    border-top: 4px solid var(--mint-teal);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: var(--space-lg);
+}
+
+.upload-processing .processing-text {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: var(--space-xs);
+}
+
+.upload-processing .processing-subtext {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+/* Hide dropzone when processing */
+.upload-section.processing .upload-dropzone {
+    display: none;
+}
+
+.upload-section.processing .upload-processing {
+    display: flex;
+}
+
+/* Responsive adjustments for back button */
+@media (max-width: 768px) {
+    .btn-back {
+        width: 40px;
+        height: 40px;
+        font-size: 1.2rem;
+        top: var(--space-md);
+        left: var(--space-md);
+    }
+}
+
+/* ========================================
+   SCREEN 2 - PDF VIEWER
+   ======================================== */
+.cv-document {
+    height: 600px;
+    background: #525659;
+    /* Dark grey for PDF viewer context */
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    padding: 0 !important;
+    /* Override default padding */
+}
+
+.cv-document iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+.cv-document .processing-spinner {
+    margin: var(--space-xl) auto;
+}
+
+.cv-document p {
+    color: var(--text-white);
+    text-align: center;
+    padding: var(--space-md);
 }

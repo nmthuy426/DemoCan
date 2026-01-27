@@ -6,7 +6,8 @@ const Config = {
     // ========================================
     // MODE SETTINGS
     // ========================================
-    // Set to false to use real API endpoints
+    // Set to true to use Mock Data (Demo Mode)
+    // Set to false to use Real API (Production)
     USE_MOCK_DATA: true,
 
     // Enable debug logging
@@ -14,7 +15,7 @@ const Config = {
 
     // ========================================
     // API ENDPOINTS
-    // Replace these with your actual API URLs
+    // Configure your backend ML API URLs
     // ========================================
     API: {
         BASE_URL: 'http://localhost:5000/api',
@@ -22,8 +23,8 @@ const Config = {
         // CV Analysis Endpoints
         CV: {
             UPLOAD: '/cv/upload',           // POST - Upload CV file
-            EXTRACT: '/cv/{id}/extract',    // GET - Extract info from CV
-            ANALYZE: '/cv/{id}/analyze',    // POST - Analyze CV match with job
+            EXTRACT: '/cv/{id}/extract',    // GET - Get extracted data from ML
+            ANALYZE: '/cv/{id}/analyze',    // POST - Analyze CV vs job
         },
 
         // Analysis Endpoints
@@ -32,35 +33,10 @@ const Config = {
             EXPLANATION: '/analysis/{id}/explain', // GET - Get AI explanation
         },
 
-        // Job Endpoints
-        JOB: {
-            LIST: '/jobs',              // GET - List available jobs
-            DETAIL: '/jobs/{id}',       // GET - Get job details
-        },
-
         // Survey Endpoints
         SURVEY: {
             SUBMIT: '/survey/submit',   // POST - Submit survey responses
         }
-    },
-
-    // ========================================
-    // ML MODEL SETTINGS
-    // Configure your ML model parameters
-    // ========================================
-    ML: {
-        // Weights for match score calculation
-        WEIGHTS: {
-            SKILLS: 0.40,       // 40% - Skill matching weight
-            EXPERIENCE: 0.35,   // 35% - Experience relevance weight
-            EDUCATION: 0.25,    // 25% - Education background weight
-        },
-
-        // Minimum confidence threshold for predictions
-        CONFIDENCE_THRESHOLD: 0.6,
-
-        // Maximum processing time before timeout (ms)
-        TIMEOUT: 30000,
     },
 
     // ========================================

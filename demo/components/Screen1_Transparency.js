@@ -1,89 +1,22 @@
 // ========================================
 // Screen 1: AI Transparency Component
-// Shows how AI is used in recruitment
+// Handles consent and PDF upload UI
 // ========================================
 
 const Screen1Component = {
+    uploadedFile: null,
+
     /**
      * Initialize Screen 1
      */
     async init() {
         if (Config.DEBUG) console.log('[Screen1] Initializing...');
 
-        // Load AI transparency data
-        const transparencyData = await Database.getAITransparency();
-
-        // Render workflow steps
-        this.renderWorkflow(transparencyData.workflowSteps);
-
-        // Render comparison cards
-        this.renderCapabilities(transparencyData.capabilities);
-        this.renderLimitations(transparencyData.limitations);
-
         // Setup consent checkbox
         this.setupConsent();
-    },
 
-    /**
-     * Render workflow diagram
-     * @param {Array} steps - Workflow steps
-     */
-    renderWorkflow(steps) {
-        const container = document.querySelector('#screen1 .workflow-steps');
-        if (!container) return;
-
-        container.innerHTML = '';
-
-        steps.forEach((step, index) => {
-            // Add step
-            const stepEl = document.createElement('div');
-            stepEl.className = `workflow-step ${step.highlighted ? 'highlighted' : ''}`;
-            stepEl.innerHTML = `
-                <span class="step-icon">${step.icon}</span>
-                <span>${Helpers.escapeHtml(step.name)}</span>
-            `;
-            container.appendChild(stepEl);
-
-            // Add arrow (except after last step)
-            if (index < steps.length - 1) {
-                const arrow = document.createElement('span');
-                arrow.className = 'workflow-arrow';
-                arrow.textContent = '→';
-                container.appendChild(arrow);
-            }
-        });
-    },
-
-    /**
-     * Render AI capabilities card
-     * @param {Array} capabilities - List of AI capabilities
-     */
-    renderCapabilities(capabilities) {
-        const list = document.querySelector('#screen1 .can-do .comparison-list');
-        if (!list) return;
-
-        list.innerHTML = capabilities.map(cap => `
-            <li>
-                <span class="list-icon">✓</span>
-                <span>${Helpers.escapeHtml(cap)}</span>
-            </li>
-        `).join('');
-    },
-
-    /**
-     * Render AI limitations card
-     * @param {Array} limitations - List of AI limitations
-     */
-    renderLimitations(limitations) {
-        const list = document.querySelector('#screen1 .cannot-do .comparison-list');
-        if (!list) return;
-
-        list.innerHTML = limitations.map(lim => `
-            <li>
-                <span class="list-icon">✗</span>
-                <span>${Helpers.escapeHtml(lim)}</span>
-            </li>
-        `).join('');
+        // Setup PDF upload
+        this.setupPDFUpload();
     },
 
     /**
@@ -91,17 +24,38 @@ const Screen1Component = {
      */
     setupConsent() {
         const checkbox = document.getElementById('consentCheckbox');
-        const continueBtn = document.getElementById('continueBtn1');
 
-        if (checkbox && continueBtn) {
+        if (checkbox) {
             checkbox.addEventListener('change', () => {
-                continueBtn.disabled = !checkbox.checked;
-
                 if (checkbox.checked) {
                     AppState.consentGiven = true;
                     AppState.consentTime = new Date().toISOString();
+                } else {
+                    AppState.consentGiven = false;
                 }
+                // Update button state based on both conditions
+                this.updateContinueButton();
             });
+        }
+    },
+
+    /**
+     * Update continue button state based on requirements
+     * Requires both: consent checkbox AND PDF uploaded
+     */
+    updateContinueButton() {
+        const continueBtn = document.getElementById('continueBtn1');
+        const checkbox = document.getElementById('consentCheckbox');
+
+        if (continueBtn) {
+            const canProceed = checkbox?.checked && this.uploadedFile !== null;
+            continueBtn.disabled = !canProceed;
+
+            if (Config.DEBUG) {
+                console.log('[Screen1] Can proceed:', canProceed,
+                    '| Consent:', checkbox?.checked,
+                    '| File:', this.uploadedFile?.name);
+            }
         }
     },
 
@@ -111,7 +65,168 @@ const Screen1Component = {
      */
     canProceed() {
         const checkbox = document.getElementById('consentCheckbox');
-        return checkbox && checkbox.checked;
+        return checkbox?.checked && this.uploadedFile !== null;
+    },
+
+    /**
+     * Setup PDF upload functionality
+     */
+    setupPDFUpload() {
+        const dropzone = document.getElementById('uploadDropzone');
+        const fileInput = document.getElementById('cvFileInput');
+        const removeBtn = document.getElementById('removeFile');
+
+        if (!dropzone || !fileInput) return;
+
+        // Click to upload
+        dropzone.addEventListener('click', (e) => {
+            if (e.target.tagName !== 'INPUT') {
+                fileInput.click();
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                this.handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        // Drag and drop
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('drag-over');
+        });
+
+        dropzone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                this.handleFileUpload(e.dataTransfer.files[0]);
+            }
+        });
+
+        // Remove file button
+        if (removeBtn) {
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.removeUploadedFile();
+            });
+        }
+    },
+
+    /**
+     * Handle file upload
+     * @param {File} file - The uploaded file
+     */
+    async handleFileUpload(file) {
+        const uploadSection = document.querySelector('.upload-section');
+        const dropzone = document.getElementById('uploadDropzone');
+        const processingOverlay = document.getElementById('uploadProcessing');
+
+        try {
+            // Show processing state
+            if (uploadSection) uploadSection.classList.add('processing');
+            if (dropzone) dropzone.style.display = 'none';
+            if (processingOverlay) processingOverlay.style.display = 'flex';
+
+            // Validate file using PDFService
+            const result = await PDFService.processCV(file);
+
+            // Simulate minimum loading time for better UX
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            if (Config.DEBUG) console.log('[Screen1] File uploaded:', result);
+
+            // Store file reference
+            this.uploadedFile = file;
+            AppState.uploadedFile = file;
+
+            // Hide processing, show success
+            if (uploadSection) uploadSection.classList.remove('processing');
+            if (processingOverlay) processingOverlay.style.display = 'none';
+
+            // Update UI
+            this.showUploadSuccess(file);
+
+            // Update continue button state
+            this.updateContinueButton();
+
+            // Show toast
+            Helpers.showToast('CV đã được tải lên thành công!', 'success');
+
+        } catch (error) {
+            console.error('[Screen1] File upload error:', error);
+
+            // Hide processing, show dropzone again
+            if (uploadSection) uploadSection.classList.remove('processing');
+            if (processingOverlay) processingOverlay.style.display = 'none';
+            if (dropzone) dropzone.style.display = 'block';
+
+            Helpers.showToast(error.message || 'Lỗi khi xử lý file', 'error');
+        }
+    },
+
+    /**
+     * Show upload success UI
+     * @param {File} file - The uploaded file
+     */
+    showUploadSuccess(file) {
+        const dropzone = document.getElementById('uploadDropzone');
+        const uploadPreview = document.getElementById('uploadPreview');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+
+        if (dropzone) {
+            dropzone.style.display = 'none';
+        }
+
+        if (uploadPreview) {
+            uploadPreview.style.display = 'block';
+        }
+
+        if (fileName) {
+            fileName.textContent = file.name;
+        }
+
+        if (fileSize) {
+            fileSize.textContent = `(${Helpers.formatFileSize(file.size)})`;
+        }
+    },
+
+    /**
+     * Remove uploaded file
+     */
+    removeUploadedFile() {
+        const dropzone = document.getElementById('uploadDropzone');
+        const uploadPreview = document.getElementById('uploadPreview');
+        const fileInput = document.getElementById('cvFileInput');
+
+        this.uploadedFile = null;
+        AppState.uploadedFile = null;
+
+        if (dropzone) {
+            dropzone.style.display = 'block';
+        }
+
+        if (uploadPreview) {
+            uploadPreview.style.display = 'none';
+        }
+
+        if (fileInput) {
+            fileInput.value = '';
+        }
+
+        // Update continue button state
+        this.updateContinueButton();
+
+        Helpers.showToast('Đã xóa file', 'info');
     }
 };
 

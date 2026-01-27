@@ -1,60 +1,141 @@
 // ========================================
 // Screen 2: CV Preview & Edit Component
-// Split view with original CV and AI extraction
+// Displays CV data from backend and allows editing
 // ========================================
 
 const Screen2Component = {
-    extractedData: null,
-
     /**
      * Initialize Screen 2
-     * @param {string} cvId - CV identifier (optional, uses demo data if not provided)
      */
-    async init(cvId = null) {
+    async init() {
         if (Config.DEBUG) console.log('[Screen2] Initializing...');
 
+        // Setup edit functionality
+        if (Config.FEATURES.ALLOW_CV_EDIT) {
+            this.setupEditButtons();
+        }
+
+        // Load data
+        await this.loadCVData();
+    },
+
+    /**
+     * Load CV data (Upload -> Extract)
+     */
+    async loadCVData() {
         try {
-            // Get extracted CV data
-            this.extractedData = await CVAnalysisService.extractInfo(cvId);
-
-            // Render the extracted data
-            this.renderExtractedData(this.extractedData);
-
-            // Setup edit functionality
-            if (Config.FEATURES.ALLOW_CV_EDIT) {
-                this.setupEditButtons();
+            // Show loading state in preview area
+            const cvDocument = document.querySelector('#screen2 .cv-document');
+            if (cvDocument) {
+                cvDocument.innerHTML = `
+                    <div class="processing-spinner"></div>
+                    <p style="text-align: center;">Đang phân tích thông tin CV...</p>
+                `;
             }
+
+            // 1. Render Original PDF if available
+            if (AppState.uploadedFile) {
+                this.renderOriginalCV(AppState.uploadedFile);
+            }
+
+            // 2. Upload CV to backend (to get ID)
+            if (!AppState.currentCVId && AppState.uploadedFile) {
+                const uploadResult = await CVAnalysisService.uploadCV(AppState.uploadedFile);
+                AppState.currentCVId = uploadResult.cvId;
+            }
+
+            // 3. Extract Info
+            if (AppState.currentCVId) {
+                const data = await CVAnalysisService.extractInfo(AppState.currentCVId);
+
+                // Render extracted data form
+                this.renderExtractedData(data);
+
+                // Save confirmed data initial state
+                AppState.confirmedCVData = data;
+            } else {
+                if (cvDocument && !AppState.uploadedFile) {
+                    cvDocument.innerHTML = '<p class="error">Chưa có file CV nào được tải lên.</p>';
+                }
+            }
+
         } catch (error) {
-            console.error('[Screen2] Error loading CV data:', error);
-            Helpers.showToast('Không thể tải dữ liệu CV', 'error');
+            console.error('[Screen2] Error loading data:', error);
+            // Don't overwrite PDF view if error is just in extraction
+            if (!AppState.uploadedFile) {
+                const cvDocument = document.querySelector('#screen2 .cv-document');
+                if (cvDocument) cvDocument.innerHTML = `<p class="error">Lỗi: ${error.message}</p>`;
+            } else {
+                Helpers.showToast('Lỗi khi trích xuất dữ liệu: ' + error.message, 'error');
+            }
         }
     },
 
     /**
-     * Render extracted CV data in editable fields
-     * @param {Object} data - Extracted CV data
+     * Render Original CV PDF
+     * @param {File} file - Uploaded file
+     */
+    renderOriginalCV(file) {
+        const cvDocument = document.querySelector('#screen2 .cv-document');
+        if (!cvDocument || !file) return;
+
+        // Check if it's a PDF
+        if (file.type === 'application/pdf') {
+            const fileURL = URL.createObjectURL(file);
+            cvDocument.innerHTML = `<iframe src="${fileURL}" width="100%" height="100%"></iframe>`;
+
+            // Store URL to revoke later
+            this.pdfUrl = fileURL;
+        } else {
+            // Fallback for non-PDF (though we validate in Screen 1)
+            cvDocument.innerHTML = `
+                <div style="padding: 20px; text-align: center; color: white;">
+                    <p>File: ${Helpers.escapeHtml(file.name)}</p>
+                    <p>Không thể hiển thị xem trước cho định dạng này.</p>
+                </div>
+            `;
+        }
+    },
+
+    /**
+     * Cleanup resources
+     */
+    cleanup() {
+        if (this.pdfUrl) {
+            URL.revokeObjectURL(this.pdfUrl);
+            this.pdfUrl = null;
+        }
+    },
+
+    /**
+     * Render extracted data in form fields (called by backend)
+     * @param {Object} data - Extracted CV data from backend
      */
     renderExtractedData(data) {
+        if (!data) return;
+
         // Basic Info
         this.setFieldValue('input[data-field="name"]', data.basicInfo?.name);
         this.setFieldValue('input[data-field="email"]', data.basicInfo?.email);
         this.setFieldValue('input[data-field="phone"]', data.basicInfo?.phone);
 
         // Skills
-        this.renderSkills(data.skillsFormatted || data.skills);
+        if (data.skills) {
+            this.renderSkills(data.skills);
+        }
 
         // Experience
         if (data.experience && data.experience.length > 0) {
             const exp = data.experience[0];
-            const expText = `${exp.duration} ${exp.title} tại ${exp.company}`;
-            this.setFieldValue('input[data-field="experience"]', expText);
+            const expText = `${exp.duration || ''} ${exp.title || ''} tại ${exp.company || ''}`;
+            this.setFieldValue('input[data-field="experience"]', expText.trim());
         }
 
         // Education
         if (data.education && data.education.length > 0) {
             const edu = data.education[0];
-            const eduText = `${edu.degree} ${edu.field} - ${edu.institution} (${edu.graduationYear})`;
-            this.setFieldValue('input[data-field="education"]', eduText);
+            const eduText = `${edu.degree || ''} ${edu.field || ''} - ${edu.institution || ''} (${edu.graduationYear || ''})`;
+            this.setFieldValue('input[data-field="education"]', eduText.trim());
         }
     },
 
@@ -72,29 +153,30 @@ const Screen2Component = {
 
     /**
      * Render skills as tags
-     * @param {Array} skills - Skills with confidence
+     * @param {Array} skills - Skills array
      */
     renderSkills(skills) {
         const container = document.querySelector('#screen2 .skills-container');
         if (!container || !skills) return;
 
         container.innerHTML = skills.map(skill => {
-            const isHighConfidence = skill.highlighted || skill.confidence >= 90;
+            const name = skill.name || skill;
+            const confidence = skill.confidence || 100;
             return `
-                <span class="tag ${isHighConfidence ? 'tag-mint' : ''}" 
-                      title="Độ tin cậy: ${skill.confidence || 100}%">
-                    ${Helpers.escapeHtml(skill.name)}
+                <span class="tag ${confidence >= 90 ? 'tag-mint' : ''}" 
+                      title="Độ tin cậy: ${confidence}%">
+                    ${Helpers.escapeHtml(name)}
                 </span>
             `;
         }).join('');
     },
 
     /**
-     * Setup edit button functionality
+     * Setup edit button functionality and event handlers
      */
     setupEditButtons() {
+        // Edit buttons
         const editBtns = document.querySelectorAll('#screen2 .edit-btn');
-
         editBtns.forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const field = btn.previousElementSibling;
@@ -110,26 +192,21 @@ const Screen2Component = {
         inputs.forEach(input => {
             input.addEventListener('change', () => {
                 AppState.cvModified = true;
-                this.trackFieldChange(input);
             });
         });
-    },
 
-    /**
-     * Track field changes for saving
-     * @param {HTMLInputElement} input - Changed input element
-     */
-    trackFieldChange(input) {
-        const fieldName = input.dataset.field;
-        if (fieldName) {
-            if (!AppState.cvChanges) {
-                AppState.cvChanges = {};
-            }
-            AppState.cvChanges[fieldName] = input.value;
+        // Confirmation Checkbox
+        const confirmCheckbox = document.getElementById('confirmDataCheckbox');
+        const submitBtn = document.getElementById('btnSubmitCV');
 
-            if (Config.DEBUG) {
-                console.log('[Screen2] Field changed:', fieldName, input.value);
-            }
+        if (confirmCheckbox && submitBtn) {
+            // Reset state
+            confirmCheckbox.checked = false;
+            submitBtn.disabled = true;
+
+            confirmCheckbox.addEventListener('change', () => {
+                submitBtn.disabled = !confirmCheckbox.checked;
+            });
         }
     },
 
@@ -174,38 +251,6 @@ const Screen2Component = {
             isValid: errors.length === 0,
             errors
         };
-    },
-
-    /**
-     * Submit confirmed CV data
-     * @returns {Promise<Object>} Submission result
-     */
-    async submit() {
-        const validation = this.validate();
-
-        if (!validation.isValid) {
-            Helpers.showToast(validation.errors[0], 'error');
-            return { success: false, errors: validation.errors };
-        }
-
-        const formData = this.getFormData();
-
-        // Save to state
-        AppState.confirmedCVData = formData;
-
-        // If there were changes, update in database
-        if (AppState.cvModified && Config.FEATURES.ALLOW_CV_EDIT) {
-            try {
-                await CVAnalysisService.updateExtractedInfo(
-                    AppState.currentCVId,
-                    formData
-                );
-            } catch (error) {
-                console.error('[Screen2] Error saving changes:', error);
-            }
-        }
-
-        return { success: true, data: formData };
     }
 };
 

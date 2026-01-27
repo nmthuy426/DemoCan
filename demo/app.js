@@ -5,8 +5,6 @@
 
 // ========================================
 // GLOBAL APPLICATION STATE
-// This is the central state that can be accessed
-// across all components and services
 // ========================================
 const AppState = {
     // Current screen
@@ -16,22 +14,15 @@ const AppState = {
     consentGiven: false,
     consentTime: null,
 
-    // CV data
-    currentCVId: null,
+    // Uploaded file
+    uploadedFile: null,
+
+    // CV data (from backend ML)
     cvModified: false,
-    cvChanges: {},
-    confirmedCVData: null,
 
     // Submission
     cvSubmitted: false,
     submittedAt: null,
-
-    // Analysis
-    analysisId: null,
-    analysisResult: null,
-
-    // Candidate
-    candidateId: null,
 
     // Survey
     surveySubmitted: false
@@ -60,7 +51,6 @@ const App = {
         if (Config.DEBUG) {
             console.log('========================================');
             console.log('AI Recruitment Demo - Initializing...');
-            console.log('Mode:', Config.USE_MOCK_DATA ? 'DEMO' : 'PRODUCTION');
             console.log('========================================');
         }
 
@@ -78,7 +68,6 @@ const App = {
 
         if (Config.DEBUG) {
             console.log('App initialized successfully!');
-            console.log('Access AppState from console for debugging');
         }
     },
 
@@ -204,15 +193,10 @@ const App = {
             currentScreen: 1,
             consentGiven: false,
             consentTime: null,
-            currentCVId: null,
+            uploadedFile: null,
             cvModified: false,
-            cvChanges: {},
-            confirmedCVData: null,
             cvSubmitted: false,
             submittedAt: null,
-            analysisId: null,
-            analysisResult: null,
-            candidateId: null,
             surveySubmitted: false
         });
 
@@ -222,6 +206,16 @@ const App = {
 
         const continueBtn1 = document.getElementById('continueBtn1');
         if (continueBtn1) continueBtn1.disabled = true;
+
+        // Reset upload UI
+        const dropzone = document.getElementById('uploadDropzone');
+        const uploadPreview = document.getElementById('uploadPreview');
+        const uploadProcessing = document.getElementById('uploadProcessing');
+        const uploadSection = document.querySelector('.upload-section');
+        if (dropzone) dropzone.style.display = 'block';
+        if (uploadPreview) uploadPreview.style.display = 'none';
+        if (uploadProcessing) uploadProcessing.style.display = 'none';
+        if (uploadSection) uploadSection.classList.remove('processing');
 
         // Reset survey
         this.components.screen5.reset();
