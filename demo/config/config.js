@@ -36,7 +36,7 @@ const Config = {
         // Survey Endpoints
         SURVEY: {
             SUBMIT: '/survey/submit',   // POST - Submit survey responses
-            GOOGLE_SHEET_URL: 'https://script.google.com/macros/s/AKfycbzGN-DBs6sBm9ke-2JMOf9yJ-6x2fZLP7wjV4p0vFWySg4Vt_S5-k2S_HFIJA6wIV7d/exec',
+            GOOGLE_SHEET_URL: 'https://script.google.com/macros/s/AKfycbyZeSl47m0fAI4iCEiXahT9xDT37bp-61Jt09FXAaQ3uzRmDTyruUoZ5eA8E0l1GSIK/exec',
         }
     },
 

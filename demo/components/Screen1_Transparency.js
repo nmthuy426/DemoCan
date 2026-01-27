@@ -80,7 +80,8 @@ const Screen1Component = {
 
         // Click to upload
         dropzone.addEventListener('click', (e) => {
-            if (e.target.tagName !== 'INPUT') {
+            // Ignore if clicked on INPUT or the Label Button (native behavior handles these)
+            if (e.target.tagName !== 'INPUT' && !e.target.closest('.upload-btn')) {
                 fileInput.click();
             }
         });
@@ -155,10 +156,21 @@ const Screen1Component = {
             // Update UI
             this.showUploadSuccess(file);
 
+            // Auto-check consent with explicit logging
+            const checkbox = document.getElementById('consentCheckbox');
+            if (checkbox) {
+                console.log('[Screen1] Auto-checking consent for:', file.name);
+                checkbox.checked = true;
+                // Dispatch change event to trigger listeners
+                checkbox.dispatchEvent(new Event('change'));
+            } else {
+                console.error('[Screen1] Consent checkbox not found!');
+            }
+
             // Update continue button state
             this.updateContinueButton();
 
-            // Show toast
+            // Show simple toast
             Helpers.showToast('CV đã được tải lên thành công!', 'success');
 
         } catch (error) {

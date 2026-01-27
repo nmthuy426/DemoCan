@@ -19,8 +19,8 @@ const Screen5Component = {
         // Setup star rating interactions
         this.setupStarRatings();
 
-        // Setup comment toggles
-        this.setupCommentToggles();
+        // Setup comment listeners
+        this.setupCommentListeners();
     },
 
     /**
@@ -30,165 +30,129 @@ const Screen5Component = {
         const container = document.querySelector('#screen5 .survey-container');
         if (!container) return;
 
-        // Keep additional comments and footer
-        const additionalComments = container.querySelector('.additional-comments');
+        // Find footer to insert before
+        const footer = container.querySelector('.footer-actions');
 
         // Remove existing survey items
         container.querySelectorAll('.survey-item').forEach(el => el.remove());
 
-        // Add survey items from fixed UI content
-        const itemsHtml = SurveyQuestions.map((q, index) => `
-            <div class="survey-item" data-question-id="${q.id}">
-                <div class="survey-item-header">
-                    <h4>${index + 1}. ${Helpers.escapeHtml(q.text)}</h4>
-                    <div class="star-rating" data-question="${q.id}">
-                        <span class="star" data-value="1">☆</span>
-                        <span class="star" data-value="2">☆</span>
-                        <span class="star" data-value="3">☆</span>
-                        <span class="star" data-value="4">☆</span>
-                        <span class="star" data-value="5">☆</span>
+        // Add survey items from mockData
+        const itemsHtml = SurveyQuestions.map((q, index) => {
+            if (q.type === 'text') {
+                // Text-only question (like "Additional Feedback")
+                return `
+                    <div class="survey-item text-only" data-question-id="${q.id}">
+                        <div class="survey-item-header">
+                            <h4>${index + 1}. ${Helpers.escapeHtml(q.text)}</h4>
+                        </div>
+                        <div class="comment-box visible" data-question="${q.id}">
+                            <textarea class="input-field textarea-field" placeholder="Chia sẻ thêm (tùy chọn)..." style="min-height: 100px; resize: vertical;"></textarea>
+                        </div>
                     </div>
-                </div>
-                <span class="comment-toggle" data-question="${q.id}">
-                    <span>💬</span> Thêm nhận xét
-                </span>
-                <div class="comment-box" data-question="${q.id}">
-                    <input type="text" class="input-field" placeholder="Nhận xét của bạn...">
-                </div>
-            </div>
-        `).join('');
+                `;
+            } else {
+                // Rating question (Standard)
+                return `
+                    <div class="survey-item" data-question-id="${q.id}">
+                        <div class="survey-item-header">
+                            <h4>${index + 1}. ${Helpers.escapeHtml(q.text)}</h4>
+                            <div class="star-rating" data-question="${q.id}">
+                                <span class="star" data-value="1">☆</span>
+                                <span class="star" data-value="2">☆</span>
+                                <span class="star" data-value="3">☆</span>
+                                <span class="star" data-value="4">☆</span>
+                                <span class="star" data-value="5">☆</span>
+                            </div>
+                        </div>
+                        <div class="comment-box visible" data-question="${q.id}">
+                            <input type="text" class="input-field" placeholder="Nhận xét (bắt buộc)...">
+                        </div>
+                    </div>
+                `;
+            }
+        }).join('');
 
-        // Insert before additional comments
-        if (additionalComments) {
-            additionalComments.insertAdjacentHTML('beforebegin', itemsHtml);
+        // Insert before footer
+        if (footer) {
+            footer.insertAdjacentHTML('beforebegin', itemsHtml);
+        } else {
+            container.insertAdjacentHTML('beforeend', itemsHtml);
         }
     },
 
     /**
-     * Setup star rating click handlers
+     * Setup star rating interactions
      */
     setupStarRatings() {
-        const starRatings = document.querySelectorAll('#screen5 .star-rating');
-
-        starRatings.forEach(rating => {
-            const questionId = rating.dataset.question;
-            const stars = rating.querySelectorAll('.star');
-
-            stars.forEach((star, index) => {
-                // Click handler
-                star.addEventListener('click', () => {
-                    const value = index + 1;
-                    this.setRating(questionId, value, stars);
-                });
-
-                // Hover effects
-                star.addEventListener('mouseenter', () => {
-                    this.highlightStars(stars, index);
-                });
-
-                star.addEventListener('mouseleave', () => {
-                    this.resetStarDisplay(questionId, stars);
-                });
+        document.querySelectorAll('#screen5 .star-rating').forEach(ratingContainer => {
+            ratingContainer.querySelectorAll('.star').forEach(star => {
+                star.onclick = (e) => {
+                    const questionId = ratingContainer.dataset.question;
+                    const value = parseInt(e.target.dataset.value);
+                    this.ratings[questionId] = value;
+                    this.updateStarDisplay(ratingContainer, value);
+                };
             });
         });
     },
 
     /**
-     * Set rating for a question
-     * @param {string} questionId - Question ID
-     * @param {number} value - Rating value (1-5)
-     * @param {NodeList} stars - Star elements
+     * Update star display for a given rating container
+     * @param {HTMLElement} ratingContainer
+     * @param {number} value
      */
-    setRating(questionId, value, stars) {
-        this.ratings[questionId] = value;
-
-        stars.forEach((s, i) => {
-            if (i < value) {
-                s.classList.add('active');
-                s.textContent = '★';
+    updateStarDisplay(ratingContainer, value) {
+        ratingContainer.querySelectorAll('.star').forEach(star => {
+            const starValue = parseInt(star.dataset.value);
+            if (starValue <= value) {
+                star.classList.add('active');
+                star.textContent = '★';
+                star.style.color = '#FFD700'; // Gold color
             } else {
-                s.classList.remove('active');
-                s.textContent = '☆';
-            }
-        });
-
-        if (Config.DEBUG) {
-            console.log('[Screen5] Rating set:', questionId, value);
-        }
-    },
-
-    /**
-     * Highlight stars on hover
-     * @param {NodeList} stars - Star elements
-     * @param {number} index - Hovered star index
-     */
-    highlightStars(stars, index) {
-        stars.forEach((s, i) => {
-            if (i <= index) {
-                s.style.color = 'var(--sage-green)';
-                s.textContent = '★';
+                star.classList.remove('active');
+                star.textContent = '☆';
+                star.style.color = '';
             }
         });
     },
 
     /**
-     * Reset star display after hover
-     * @param {string} questionId - Question ID
-     * @param {NodeList} stars - Star elements
-     */
-    resetStarDisplay(questionId, stars) {
-        const rating = this.ratings[questionId] || 0;
-
-        stars.forEach((s, i) => {
-            if (i < rating) {
-                s.classList.add('active');
-                s.style.color = '';
-                s.textContent = '★';
-            } else {
-                s.classList.remove('active');
-                s.style.color = '';
-                s.textContent = '☆';
-            }
-        });
-    },
-
-    /**
-     * Setup comment toggle handlers
+     * Setup comment toggles
      */
     setupCommentToggles() {
-        const toggles = document.querySelectorAll('#screen5 .comment-toggle');
-
-        toggles.forEach(toggle => {
-            toggle.addEventListener('click', () => {
+        document.querySelectorAll('#screen5 .comment-toggle').forEach(toggle => {
+            toggle.onclick = (e) => {
                 const questionId = toggle.dataset.question;
-                const commentBox = document.querySelector(
-                    `#screen5 .comment-box[data-question="${questionId}"]`
-                );
-
+                const commentBox = document.querySelector(`.comment-box[data-question="${questionId}"]`);
                 if (commentBox) {
                     commentBox.classList.toggle('visible');
-
                     if (commentBox.classList.contains('visible')) {
                         toggle.innerHTML = '<span>💬</span> Ẩn nhận xét';
-                        commentBox.querySelector('input').focus();
                     } else {
                         toggle.innerHTML = '<span>💬</span> Thêm nhận xét';
                     }
                 }
-            });
+            };
         });
+    },
 
-        // Track comment changes
-        const commentInputs = document.querySelectorAll('#screen5 .comment-box input');
+    /**
+     * Setup comment input listeners
+     */
+    setupCommentListeners() {
+        // Track comment changes immediately (Input and Textarea)
+        const commentInputs = document.querySelectorAll('#screen5 .comment-box input, #screen5 .comment-box textarea');
+
         commentInputs.forEach(input => {
-            input.addEventListener('change', () => {
+            // Use 'input' event for real-time tracking
+            input.oninput = (e) => {
                 const questionId = input.closest('.comment-box').dataset.question;
                 if (input.value.trim()) {
                     this.comments[questionId] = input.value.trim();
                 } else {
                     delete this.comments[questionId];
                 }
-            });
+            };
         });
     },
 
@@ -197,14 +161,9 @@ const Screen5Component = {
      * @returns {Object} Survey response data
      */
     getResponses() {
-        const additionalComments = document.querySelector(
-            '#screen5 .additional-comments textarea'
-        )?.value || '';
-
         return {
             ratings: { ...this.ratings },
             comments: { ...this.comments },
-            additionalComments,
             submittedAt: new Date().toISOString()
         };
     },
@@ -215,12 +174,22 @@ const Screen5Component = {
      */
     validate() {
         const totalQuestions = SurveyQuestions.length;
-        const answeredCount = Object.keys(this.ratings).length;
         const missingQuestions = [];
 
         // Identify missing questions
         SurveyQuestions.forEach(q => {
-            if (!this.ratings[q.id]) {
+            // Skip check if optional
+            if (!q.required) return;
+
+            const isRatingType = (q.type === 'rating');
+
+            // Check Rating (only for rating type)
+            const hasRating = isRatingType ? !!this.ratings[q.id] : true;
+
+            // Check Comment (for all required types)
+            const hasComment = !!this.comments[q.id];
+
+            if (!hasRating || !hasComment) {
                 missingQuestions.push(q.id);
             }
         });
@@ -229,16 +198,20 @@ const Screen5Component = {
             // Highlight missing questions
             missingQuestions.forEach(id => {
                 const item = document.querySelector(`.survey-item[data-question-id="${id}"]`);
-                if (item) item.classList.add('error-highlight');
+                if (item) {
+                    item.classList.add('error-highlight');
+                    // Highlight input specific
+                    const input = item.querySelector('input, textarea');
+                    if (input && !this.comments[id]) input.classList.add('error-border');
+                }
             });
 
-            // Scroll to first missing
             const firstMissing = document.querySelector(`.survey-item[data-question-id="${missingQuestions[0]}"]`);
             if (firstMissing) firstMissing.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
             return {
                 isValid: false,
-                errors: [`Vui lòng trả lời đủ ${totalQuestions} câu hỏi khảo sát`]
+                errors: [`Vui lòng điền đầy đủ thông tin bắt buộc.`]
             };
         }
 
@@ -257,14 +230,15 @@ const Screen5Component = {
             Candidate_Name: AppState.confirmedCVData?.basicInfo?.name || 'Anonymous',
             Overall_Match_Score: AppState.analysisResult?.matchScore || 0,
 
-            // Dynamic Questions (Q1, Q2, etc.)
+            // Dynamic Questions (Q1..Q8)
             ...SurveyQuestions.reduce((acc, q, idx) => {
                 acc[`Q${idx + 1}_Rating`] = responses.ratings[q.id] || '';
                 acc[`Q${idx + 1}_Comment`] = responses.comments[q.id] || '';
                 return acc;
             }, {}),
 
-            Additional_Feedback: responses.additionalComments
+            // Additional Feedback (Map Q8 if it exists, otherwise empty)
+            Additional_Feedback: responses.comments[8] || ''
         };
         return sheetRow;
     },
@@ -274,8 +248,12 @@ const Screen5Component = {
      * @returns {Promise<Object>} Submission result
      */
     async submit() {
+        // Prevent multiple submissions
+        if (this.isSubmitting) return;
+
         // Clear previous errors
         document.querySelectorAll('.survey-item.error-highlight').forEach(el => el.classList.remove('error-highlight'));
+        document.querySelectorAll('.error-border').forEach(el => el.classList.remove('error-border'));
 
         const validation = this.validate();
 
@@ -285,19 +263,33 @@ const Screen5Component = {
         }
 
         try {
-            // Prepare data for Sheet
-            const sheetData = this.prepareSheetData();
+            this.isSubmitting = true;
 
-            // Submit to Database/API
+            // Disable button
+            const btn = document.querySelector('#screen5 .btn-primary');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = 'Đang gửi... <div class="processing-spinner" style="width:16px;height:16px;border-width:2px;display:inline-block;vertical-align:middle;margin-left:8px;"></div>';
+            }
+
+            const sheetData = this.prepareSheetData();
             const result = await Database.submitSurvey(sheetData);
 
-            // Show success modal
             this.showSuccessModal();
+            this.isSubmitting = false;
 
             return { success: true, data: result };
         } catch (error) {
             console.error('[Screen5] Error submitting survey:', error);
             Helpers.showToast('Không thể gửi khảo sát. Vui lòng thử lại.', 'error');
+            this.isSubmitting = false;
+
+            const btn = document.querySelector('#screen5 .btn-primary');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = 'HOÀN TẤT <span>✓</span>';
+            }
+
             return { success: false, error };
         }
     },
@@ -318,6 +310,7 @@ const Screen5Component = {
     reset() {
         this.ratings = {};
         this.comments = {};
+        this.isSubmitting = false;
 
         // Reset star displays
         document.querySelectorAll('#screen5 .star').forEach(star => {
@@ -327,20 +320,14 @@ const Screen5Component = {
         });
 
         // Reset comment boxes
-        document.querySelectorAll('#screen5 .comment-box').forEach(box => {
-            box.classList.remove('visible');
-            box.querySelector('input').value = '';
+        document.querySelectorAll('#screen5 .comment-box input, #screen5 .comment-box textarea').forEach(input => {
+            input.value = '';
+            input.classList.remove('error-border');
         });
 
         document.querySelectorAll('#screen5 .comment-toggle').forEach(toggle => {
             toggle.innerHTML = '<span>💬</span> Thêm nhận xét';
         });
-
-        // Reset additional comments
-        const additionalTextarea = document.querySelector('#screen5 .additional-comments textarea');
-        if (additionalTextarea) {
-            additionalTextarea.value = '';
-        }
     }
 };
 

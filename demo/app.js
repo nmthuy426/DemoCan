@@ -162,12 +162,8 @@ const App = {
         const checkboxWrapper = document.querySelector('.checkbox-wrapper');
 
         if (checkboxWrapper && consentCheckbox) {
-            checkboxWrapper.addEventListener('click', (e) => {
-                if (e.target !== consentCheckbox) {
-                    consentCheckbox.checked = !consentCheckbox.checked;
-                    consentCheckbox.dispatchEvent(new Event('change'));
-                }
-            });
+            // Remove click listener - rely on native label behavior and Screen1 handler
+            // checkboxWrapper.addEventListener('click', ...) 
         }
 
         // Keyboard navigation
@@ -184,13 +180,15 @@ const App = {
     /**
      * Reset the entire demo
      */
+    /**
+     * Reset the entire demo
+     */
     async reset() {
         // Hide modal
         document.getElementById('successModal')?.classList.remove('active');
 
-        // Reset state
+        // Reset state (DO NOT reset currentScreen here, let goToScreen handle it)
         Object.assign(AppState, {
-            currentScreen: 1,
             consentGiven: false,
             consentTime: null,
             uploadedFile: null,
@@ -220,7 +218,10 @@ const App = {
         // Reset survey
         this.components.screen5.reset();
 
-        // Go to screen 1
+        // Remove active class from ALL screens to be safe
+        document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+
+        // Go to screen 1 (this will add active class and set AppState)
         await this.goToScreen(1);
 
         if (Config.DEBUG) {
